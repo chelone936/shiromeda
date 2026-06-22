@@ -1,6 +1,6 @@
 # Shiro Meda Connect
 
-Mobile-first multi-vendor marketplace for Shiro Meda traditional Ethiopian clothing — built for local shoppers and the diaspora to browse, negotiate, and order authentic Habesha Kemis and related garments.
+Web-based multi-vendor marketplace for Shiro Meda traditional Ethiopian clothing — built for local shoppers and the diaspora to browse, negotiate, and order authentic Habesha Kemis and related garments via a React web app.
 
 ## Stack
 
@@ -8,8 +8,8 @@ Mobile-first multi-vendor marketplace for Shiro Meda traditional Ethiopian cloth
 |-------|------------|
 | Backend | Django 5, Django REST Framework, JWT (SimpleJWT) |
 | Database | SQLite (default) or PostgreSQL |
-| Mobile | React Native (Expo), Redux Toolkit, React Navigation |
-| Auth tokens | SecureStore (iOS/Android) / AsyncStorage (web) |
+| Frontend | React 19, Vite, Redux Toolkit, React Router |
+| Auth tokens | localStorage (JWT access + refresh) |
 
 ## Project Structure
 
@@ -26,16 +26,17 @@ ecom/
 │   ├── config/            # Django settings & URLs
 │   ├── requirements.txt
 │   └── manage.py
-├── mobile/
+├── web/
 │   ├── src/
 │   │   ├── api/           # Axios client & API services
 │   │   ├── components/    # Reusable UI
-│   │   ├── navigation/    # Tab + stack navigators
-│   │   ├── screens/       # App screens
+│   │   ├── layouts/       # App shell & navigation
+│   │   ├── pages/         # Route pages
 │   │   ├── store/         # Redux slices
-│   │   ├── theme/         # Colors & spacing
+│   │   ├── styles/        # Global CSS
 │   │   └── utils/         # Token & cart storage
-│   └── App.tsx
+│   ├── index.html
+│   └── vite.config.ts
 └── README.md
 ```
 
@@ -48,7 +49,6 @@ Before you start, install:
 - **Python 3.11+** — [python.org](https://www.python.org/downloads/)
 - **Node.js 18+** and **npm** — [nodejs.org](https://nodejs.org/)
 - **Git** (optional)
-- **Expo Go** on your phone (optional) — [expo.dev/go](https://expo.dev/go)
 - **PostgreSQL** (optional; SQLite works out of the box)
 
 Verify installations:
@@ -138,55 +138,46 @@ Then run `python manage.py migrate` and `python manage.py seed_demo` again.
 
 ---
 
-## Part 2 — Mobile App Setup & Run
+## Part 2 — Web App Setup & Run
 
 ### 2.1 First-time setup
 
 Open a **second** terminal:
 
 ```powershell
-cd mobile
+cd web
 npm install
 copy .env.example .env
 ```
 
 ### 2.2 Configure API URL
 
-Edit `mobile/.env` based on how you will test:
+Edit `web/.env` if needed. The default works for local development:
 
-| How you test | `EXPO_PUBLIC_API_URL` value |
-|--------------|----------------------------|
-| **Web browser** on same PC | `http://127.0.0.1:8000/api` |
-| **Android emulator** | `http://10.0.2.2:8000/api` |
-| **Expo Go on phone** (same Wi‑Fi) | `http://<YOUR_LAN_IP>:8000/api` |
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `VITE_API_URL` | `http://127.0.0.1:8000/api` | Direct API calls |
 
-Find your LAN IP on Windows:
+Alternatively, leave `VITE_API_URL` unset and use the Vite dev proxy (`/api` → `http://127.0.0.1:8000`) configured in `vite.config.ts`.
 
-```powershell
-ipconfig
-```
-
-Look for **IPv4 Address** under your Wi‑Fi adapter (e.g. `192.168.8.229`).
-
-### 2.3 Start Expo
+### 2.3 Start the web app
 
 ```powershell
-cd mobile
-npm start
+cd web
+npm run dev
 ```
 
-Expo Dev Tools will open. Use these shortcuts:
-
-| Key | Action |
-|-----|--------|
-| `w` | Open in **web browser** |
-| `a` | Open on **Android emulator** |
-| `i` | Open on **iOS simulator** (Mac only) |
-| Scan QR | Open in **Expo Go** on your phone |
-
-**Web URL:** `http://localhost:8081`
+Open **http://localhost:5173** in your browser.
 
 > **Important:** The backend must be running before you use the app. If login fails, confirm Django is on port 8000 and `.env` points to the correct API URL.
+
+### 2.4 Production build (optional)
+
+```powershell
+cd web
+npm run build
+npm run preview
+```
 
 ---
 
@@ -206,8 +197,8 @@ Use this walkthrough to verify every MVP feature. Test **buyer** and **seller** 
 **Test login**
 
 1. Enter credentials (e.g. `buyer_sara` / `buyer123`)
-2. You should land on the **Discover** (Home) tab
-3. **Account** tab shows your name, role, and role-specific actions
+2. You should land on the **Home** page
+3. **Account** in the navbar shows your name, role, and role-specific actions
 
 **Test logout**
 
@@ -226,12 +217,12 @@ Use this walkthrough to verify every MVP feature. Test **buyer** and **seller** 
 **Home / Discover**
 
 1. Log in as `buyer_sara`
-2. **Home** tab shows **featured** products (seed data includes ~6 featured items)
+2. **Home** shows **featured** products (seed data includes ~6 featured items)
 3. Tap a product card → opens **Product Detail**
 
 **Catalog & Search**
 
-1. Go to **Catalog** tab
+1. Go to **Catalog** in the navbar
 2. Browse the full grid of 12 demo products
 3. Use the search bar — try `kemis`, `wedding`, or `cotton`
 4. Products show price, seller name, and **Verified** badge where applicable
@@ -265,7 +256,7 @@ Negotiation mirrors Shiro Meda market bargaining. Use **two accounts** (buyer + 
 **Seller: respond to offer**
 
 1. Log out → log in as `alem_tailors` (seller)
-2. **Account** → **Incoming Offers** (or **Orders** tab link)
+2. **Account** → **Incoming Offers** (or the link on **Orders**)
 3. Open the negotiation thread
 4. Choose one action:
    - **Accept** — agreed price is saved and item is added to buyer's cart
@@ -288,7 +279,7 @@ Negotiation mirrors Shiro Meda market bargaining. Use **two accounts** (buyer + 
 
 1. As buyer, open any non–pre-order product
 2. Tap **Add to Cart** → confirmation alert
-3. **Cart** tab shows line items, quantity controls (`+` / `-`), and subtotal
+3. **Cart** shows line items, quantity controls (`+` / `-`), and subtotal
 
 **Update quantities**
 
@@ -315,7 +306,7 @@ Negotiation mirrors Shiro Meda market bargaining. Use **two accounts** (buyer + 
 
 **Buyer: view orders**
 
-1. Go to **Orders** tab
+1. Go to **Orders** in the navbar
 2. See list of your orders with status and total
 3. Tap an order → **Order Tracking** screen
 4. Timeline shows: Placed → Confirmed → Shipped → Delivered
@@ -323,7 +314,7 @@ Negotiation mirrors Shiro Meda market bargaining. Use **two accounts** (buyer + 
 **Seller: fulfill orders**
 
 1. Log in as seller (`alem_tailors`)
-2. **Orders** tab shows orders containing your products
+2. **Orders** shows orders containing your products
 3. Open an order → tap **Mark as confirmed** / **shipped** / **delivered**
 4. Status timeline updates after each step
 
@@ -363,7 +354,7 @@ Log in as `alem_tailors` / `seller123`.
 | **My Listings** | Account → My Listings — shows products you own |
 | **Add Product** | Account → Add Product — fill title, price, fabric, toggles for negotiable / pre-order |
 | **Incoming Offers** | Account → Incoming Offers — list of negotiation threads |
-| **Order fulfillment** | Orders tab → open order → advance status |
+| **Order fulfillment** | Orders → open order → advance status |
 
 **Create a new listing**
 
@@ -416,23 +407,17 @@ All authenticated endpoints require header: `Authorization: Bearer <access_token
 ### Login fails / network error
 
 - Confirm Django is running: `python manage.py runserver 0.0.0.0:8000`
-- Check `mobile/.env` API URL matches your test environment (see table in §2.2)
-- On phone: PC and phone must be on the **same Wi‑Fi**; use LAN IP, not `localhost`
+- Check `web/.env` API URL matches your backend (`http://127.0.0.1:8000/api`)
+- Confirm the Vite dev server is running on port 5173
 
-### `ExpoSecureStore ... is not a function` (web)
-
-Fixed in this project — tokens use AsyncStorage on web. If you still see this, pull latest code and restart Expo (`Ctrl+C` → `npm start`).
-
-### Port 8081 already in use
-
-Another Expo/Metro process is running. Either use that session, or free the port:
+### Port 5173 already in use
 
 ```powershell
-netstat -ano | findstr ":8081"
+netstat -ano | findstr ":5173"
 Stop-Process -Id <PID> -Force
 ```
 
-Then run `npm start` again.
+Then run `npm run dev` again.
 
 ### Port 8000 already in use
 
@@ -441,7 +426,7 @@ netstat -ano | findstr ":8000"
 Stop-Process -Id <PID> -Force
 ```
 
-Or run Django on another port: `python manage.py runserver 0.0.0.0:8001` and update `mobile/.env` accordingly.
+Or run Django on another port: `python manage.py runserver 0.0.0.0:8001` and update `web/.env` accordingly.
 
 ### Empty catalog after setup
 
@@ -460,7 +445,7 @@ Ensure `DEBUG=True` in `backend/.env` (allows all origins in development). Resta
 ### Cart empty after negotiation accept
 
 - Seller must tap **Accept** (not just counter)
-- Buyer should refresh **Cart** tab — negotiated price syncs on accept
+- Buyer should refresh **Cart** — negotiated price syncs on accept
 
 ---
 
@@ -476,14 +461,14 @@ cd c:\Users\HP\Desktop\ecom\backend
 python manage.py runserver 0.0.0.0:8000
 ```
 
-**Terminal 2 — Mobile**
+**Terminal 2 — Web frontend**
 
 ```powershell
-cd c:\Users\HP\Desktop\ecom\mobile
-npm start
+cd c:\Users\HP\Desktop\ecom\web
+npm run dev
 ```
 
-Then press `w` for web, or scan QR for Expo Go.
+Then open **http://localhost:5173** in your browser.
 
 ---
 
@@ -491,7 +476,7 @@ Then press `w` for web, or scan QR for Expo Go.
 
 - Chapa payment integration
 - AI customer support assistant (`/api/assistant/query/`)
-- Push notifications (Expo Notifications / FCM)
+- Push notifications (web push / FCM)
 - Cloudinary image CDN
 - International diaspora shipping
 

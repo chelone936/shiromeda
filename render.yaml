@@ -1,0 +1,34 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Deploy: Render Dashboard → New → Blueprint → connect this repo
+services:
+  - type: web
+    name: shiromeda-api
+    runtime: python
+    rootDir: backend
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/products/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        value: shiromeda-api.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Optional: override default ^https://.*\.vercel\.app$ preview regex
+      # - key: CORS_ALLOWED_ORIGIN_REGEXES
+      #   value: ^https://.*\.vercel\.app$
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: COMMISSION_RATE
+        value: "0.08"
+      - key: DELIVERY_FEE
+        value: "150"
+      - key: RUN_SEED
+        value: "false"

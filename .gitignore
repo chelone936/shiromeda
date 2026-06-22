@@ -8,11 +8,10 @@ backend/media/
 backend/staticfiles/
 *.egg-info/
 
-# Node / Expo
+# Node
 **/node_modules/
-**/.expo/
-mobile/dist/
-mobile/.env
+web/dist/
+web/.env
 
 # IDE
 .idea/
